@@ -1,0 +1,59 @@
+{
+  "entity": "review",
+  "version": "demo-1",
+  "source": "synthetic",
+  "table": "hr_review",
+  "dictionaries": {
+    "review_result": [
+      "OK",
+      "CHECK"
+    ]
+  },
+  "fields": [
+    {
+      "fieldTablename": "review_assignment_id",
+      "fieldChinaName": "任职标识",
+      "column": "assignment_id",
+      "entityField": "assignmentId",
+      "bo": "assignmentId",
+      "vo": "assignmentId",
+      "ts": "assignmentId",
+      "type": "id",
+      "controlType": "reference",
+      "dictCode": null,
+      "fieldIsNull": 0,
+      "encrypted": "N",
+      "exposure": "plain"
+    },
+    {
+      "fieldTablename": "review_as_of",
+      "fieldChinaName": "业务日",
+      "column": "as_of",
+      "entityField": "asOf",
+      "bo": "asOf",
+      "vo": "asOf",
+      "ts": "asOf",
+      "type": "date",
+      "controlType": "date",
+      "dictCode": null,
+      "fieldIsNull": 0,
+      "encrypted": "N",
+      "exposure": "plain"
+    },
+    {
+      "fieldTablename": "review_result_code",
+      "fieldChinaName": "核验结果",
+      "column": "result_code",
+      "entityField": "resultCode",
+      "bo": "resultCode",
+      "vo": "resultCode",
+      "ts": "resultCode",
+      "type": "string",
+      "controlType": "select",
+      "dictCode": "review_result",
+      "fieldIsNull": 0,
+      "encrypted": "N",
+      "exposure": "plain"
+    }
+  ]
+}

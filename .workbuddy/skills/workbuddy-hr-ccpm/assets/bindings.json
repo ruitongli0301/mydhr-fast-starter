@@ -1,0 +1,183 @@
+{
+  "environment": "fde-starter-sqlite",
+  "liveEnabled": true,
+  "description": "MyDHR FDE 培训脚手架真实接口绑定清单：8 项主数据/权限及 2 项元数据/字典已绑定并验证；6 项 AI 底座保持关闭。",
+  "bindings": {
+    "user": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/AuthController.java",
+      "version": "1.0.0",
+      "methodOrTool": "POST /auth/login, GET /auth/userInfo",
+      "requestMapping": "Header Authorization: Bearer <token>; login body {username, password}",
+      "responseMapping": "R<{userId, tenantId, tenantName, deptId, userName, nickName, roles, permissions, authorizedDeptIds}>",
+      "authPolicyRef": "SaTokenConfig + LoginHelper (401 on missing/expired token)",
+      "errors": "400 invalid credentials, 401 unauthenticated, 403 disabled",
+      "testEvidence": "Verified via E2E HTTP tests against 127.0.0.1:8080"
+    },
+    "role": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/service/SysAuthService.java",
+      "version": "1.0.0",
+      "methodOrTool": "SysUserMapper.selectRolesByUserId -> /auth/userInfo",
+      "requestMapping": "Resolved from authenticated userId in session",
+      "responseMapping": "roles: string[] (roleKey), roleIds resolved server-side in LoginUser",
+      "authPolicyRef": "sys_role + sys_user_role (status=0, del_flag=0)",
+      "errors": "403 when user has no active role",
+      "testEvidence": "Verified with admin, bj_hrbp, auditor roles"
+    },
+    "permission": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/common/satoken/StpInterfaceImpl.java",
+      "version": "1.0.0",
+      "methodOrTool": "@SaCheckPermission + GET /getRouters",
+      "requestMapping": "Header Authorization: Bearer <token>",
+      "responseMapping": "permissions: string[] (module:resource:action), /getRouters -> menu tree",
+      "authPolicyRef": "sys_menu + sys_role_menu enforced by Sa-Token interceptor",
+      "errors": "403 NotPermissionException via GlobalExceptionHandler",
+      "testEvidence": "Verified bj_hrbp 403 on DELETE & export, auditor 403 on POST"
+    },
+    "scope": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/service/SysAuthService.java#resolveDataScope",
+      "version": "1.0.0",
+      "methodOrTool": "LoginHelper.getLoginUser().getAuthorizedDeptIds()",
+      "requestMapping": "Server-side resolved from sys_role.data_scope (1=ALL, 2=CUSTOM, 3=SELF_DEPT, 4=DEPT_AND_CHILD)",
+      "responseMapping": "authorizedDeptIds: number[] | null (null means all departments)",
+      "authPolicyRef": "Empty set returns empty list / 403 on detail/write; frontend filter can only narrow",
+      "errors": "403 on cross-dept access",
+      "testEvidence": "Verified bj_hrbp scoped to dept 101 only, blocked on dept 102"
+    },
+    "organization": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/SysDeptController.java#deptList",
+      "version": "1.0.0",
+      "methodOrTool": "GET /system/dept/list",
+      "requestMapping": "Authenticated session (no body)",
+      "responseMapping": "R<List<{deptId, parentId, ancestors, deptName, deptCode, orderNum}>>",
+      "authPolicyRef": "Filtered by LoginUser.authorizedDeptIds & tenantId",
+      "errors": "401 unauthenticated",
+      "testEvidence": "Verified admin gets 3 depts, bj_hrbp gets 1 dept"
+    },
+    "position": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/SysDeptController.java#positionList",
+      "version": "1.0.0",
+      "methodOrTool": "GET /system/position/list",
+      "requestMapping": "Optional query param deptId (only narrows within authorizedDeptIds)",
+      "responseMapping": "R<List<{positionId, deptId, positionCode, positionName, businessLine, importantPost}>>",
+      "authPolicyRef": "Filtered by LoginUser.authorizedDeptIds & tenantId",
+      "errors": "401 unauthenticated",
+      "testEvidence": "Verified admin gets 5 positions, bj_hrbp gets 2 positions"
+    },
+    "employee": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/SysDeptController.java#personList",
+      "version": "1.0.0",
+      "methodOrTool": "GET /system/person/list",
+      "requestMapping": "Authenticated session",
+      "responseMapping": "R<List<{id, empNo, empName, deptId, positionName}>>",
+      "authPolicyRef": "Filtered by LoginUser.authorizedDeptIds & tenantId (org_person)",
+      "errors": "401 unauthenticated",
+      "testEvidence": "Verified scoped employee dropdown list"
+    },
+    "assignment": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/SysDeptController.java#assignmentList",
+      "version": "1.0.0",
+      "methodOrTool": "GET /system/assignment/list",
+      "requestMapping": "Optional query param asOf=YYYY-MM-DD",
+      "responseMapping": "R<List<{assignmentId, empId, deptId, positionId, assignmentKind, startDate, endDate}>>",
+      "authPolicyRef": "Filtered by LoginUser.authorizedDeptIds, tenantId, and [startDate, endDate)",
+      "errors": "401 unauthenticated",
+      "testEvidence": "Verified primary/secondary isolation and asOf=2026-06-30 filtering"
+    },
+    "metadata": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/SysFieldController.java#batch",
+      "version": "1.0.0",
+      "methodOrTool": "POST /system/field/batch",
+      "requestMapping": "Body: string[] entityCodes (e.g. [\"emp_certificate\"])",
+      "responseMapping": "R<Map<entityCode, List<{fieldTablename, fieldChinaName, propName, controlType, dictCode, fieldIsNull, encrypted, labelZh, labelEn, formColumnType}>>>",
+      "authPolicyRef": "sys_entity + sys_field + field_i18n + sys_field_role (least privilege across roles; 0=HIDDEN, 1=EDIT, 2=READONLY, 3=MASKED)",
+      "errors": "401 unauthenticated",
+      "testEvidence": "Verified via smoke_verifier.py and HTTP POST /system/field/batch"
+    },
+    "dictionary": {
+      "status": "verified",
+      "contractRef": "backend/src/main/java/org/mydhr/system/controller/SysDictController.java#batch",
+      "version": "1.0.0",
+      "methodOrTool": "POST /system/dict/batch",
+      "requestMapping": "Body: string[] dictTypes (e.g. [\"att_clock_status\", \"pay_item_category\"])",
+      "responseMapping": "R<Map<dictType, List<{dictCode, dictLabel, dictValue, listClass}>>>",
+      "authPolicyRef": "Filtered by tenantId and status=0 (sys_dict_data)",
+      "errors": "401 unauthenticated",
+      "testEvidence": "Verified via HTTP POST /system/dict/batch"
+    },
+    "ontology": {
+      "status": "unverified",
+      "contractRef": null,
+      "version": null,
+      "methodOrTool": null,
+      "requestMapping": null,
+      "responseMapping": null,
+      "authPolicyRef": null,
+      "errors": null,
+      "testEvidence": null
+    },
+    "metric": {
+      "status": "unverified",
+      "contractRef": null,
+      "version": null,
+      "methodOrTool": null,
+      "requestMapping": null,
+      "responseMapping": null,
+      "authPolicyRef": null,
+      "errors": null,
+      "testEvidence": null
+    },
+    "recordQuery": {
+      "status": "unverified",
+      "contractRef": null,
+      "version": null,
+      "methodOrTool": null,
+      "requestMapping": null,
+      "responseMapping": null,
+      "authPolicyRef": null,
+      "errors": null,
+      "testEvidence": null
+    },
+    "report": {
+      "status": "unverified",
+      "contractRef": null,
+      "version": null,
+      "methodOrTool": null,
+      "requestMapping": null,
+      "responseMapping": null,
+      "authPolicyRef": null,
+      "errors": null,
+      "testEvidence": null
+    },
+    "qa": {
+      "status": "unverified",
+      "contractRef": null,
+      "version": null,
+      "methodOrTool": null,
+      "requestMapping": null,
+      "responseMapping": null,
+      "authPolicyRef": null,
+      "errors": null,
+      "testEvidence": null
+    },
+    "mcp": {
+      "status": "unverified",
+      "contractRef": null,
+      "version": null,
+      "methodOrTool": null,
+      "requestMapping": null,
+      "responseMapping": null,
+      "authPolicyRef": null,
+      "errors": null,
+      "testEvidence": null
+    }
+  }
+}
