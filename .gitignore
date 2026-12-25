@@ -1,0 +1,12 @@
+target/
+node_modules/
+dist/
+.DS_Store
+*.log
+*.iml
+.idea/
+.vscode/
+.ai-coding/local-paths.json
+.ai-coding/__pycache__/
+.tasks/
+frontend/src/typed-router.d.ts
