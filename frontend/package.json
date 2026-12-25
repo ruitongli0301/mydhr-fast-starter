@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "python3 ../scripts/install_skill.py || py -3 ../scripts/install_skill.py || true",
+    "predev": "python3 ../scripts/install_skill.py || py -3 ../scripts/install_skill.py || true",
     "dev": "vite --port 5173",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit"
